@@ -490,7 +490,7 @@ async function handleText(ctx) {
   const chatId = ctx.chat.id;
   const userId = ctx.from.id;
   
-  if (!(isOwner(ctx.from.id) || isReseller(ctx.from.id)))
+  if (!(isOwner(ctx.from.id) || await isReseller(ctx.from.id)))
     return ctx.reply("❌ Only owner or reseller can access!");
     
   if (!waitingForNumber.has(chatId)) return;
@@ -519,7 +519,7 @@ async function handleText(ctx) {
 }
 // Handler listwa
 async function handleListwa(ctx) {
-  if (!(isOwner(ctx.from.id) || isReseller(ctx.from.id)))
+  if (!(isOwner(ctx.from.id) || await isReseller(ctx.from.id)))
     return ctx.reply("❌ Only owner or reseller can access!");
     
   if (sessions.size === 0) {
@@ -536,7 +536,7 @@ async function handleListwa(ctx) {
 
 // Handler delwa
 async function handleDelwa(ctx) {
-  if (!(isOwner(ctx.from.id) || isReseller(ctx.from.id)))
+  if (!(isOwner(ctx.from.id) || await isReseller(ctx.from.id)))
     return ctx.reply("❌ Only owner or reseller can access!");
     
   const args = ctx.message.text.split(" ");
@@ -561,7 +561,7 @@ async function handleDelwa(ctx) {
 async function handleTakeSender(ctx) {
   const chatId = ctx.chat.id;
 
-  if (!(isOwner(ctx.from.id) || isReseller(ctx.from.id)))
+  if (!(isOwner(ctx.from.id) || await isReseller(ctx.from.id)))
     return ctx.reply("❌ Only owner or reseller can access!");
 
   const requestMsg = await ctx.reply(
