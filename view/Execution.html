@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HASCLAW — Execution</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<div class="sidebar-overlay" id="overlay"></div>
+
+<aside class="sidebar" id="sidebar" aria-label="Main navigation">
+  <div>
+    <div class="sidebar-header">⚡ HASCLAW</div>
+    <nav class="sidebar-nav">
+      <a href="/dashboard">Dashboard</a>
+      <a href="/execution" class="active">Execution</a>
+      <a href="https://t.me/sigmamdx" target="_blank" rel="noopener">Channel</a>
+      <a href="https://t.me/+wkI_cW3OtHc5NTU0" target="_blank" rel="noopener">Support</a>
+      <a href="/logout">Logout</a>
+    </nav>
+  </div>
+  <div class="sidebar-footer">© {{year}} HASCLAW API</div>
+</aside>
+
+<header class="topbar">
+  <div class="topbar-left">
+    <button class="menu-btn" id="menuBtn" aria-label="Open navigation menu" aria-controls="sidebar" aria-expanded="false">☰</button>
+    <span class="brand-text">HASCLAW</span>
+  </div>
+  <div class="topbar-right">
+    <span class="status-pill online">Online</span>
+  </div>
+</header>
+
+<main class="container container-narrow">
+
+  <section class="page-header fade-in">
+    <h1 class="page-title">Execution Panel</h1>
+    <p class="page-desc">Submit an execution request through the HASCLAW internal system. Use a valid country code on the target number.</p>
+  </section>
+
+  <section class="card fade-in">
+    <h2 class="card-title">Account</h2>
+    <div class="info-grid">
+      <span>Username</span><div>{{username}}</div>
+      <span>Role</span><div><span class="role-badge">{{role}}</span></div>
+      <span>Expires</span><div>{{formattedTime}}</div>
+    </div>
+  </section>
+
+  <section class="card fade-in">
+    {{formContent}}
+  </section>
+
+  {{executeButton}}
+
+  <a href="/dashboard" class="btn btn-ghost btn-block" style="margin-top:10px">← Back to Dashboard</a>
+
+  {{message}}
+
+  <footer class="footer">© {{year}} HASCLAW API — All rights reserved</footer>
+</main>
+
+<script>
+(function () {
+  const menuBtn = document.getElementById('menuBtn');
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('overlay');
+
+  function openSidebar() {
+    sidebar.classList.add('active');
+    overlay.classList.add('active');
+    menuBtn.setAttribute('aria-expanded', 'true');
+  }
+  function closeSidebar() {
+    sidebar.classList.remove('active');
+    overlay.classList.remove('active');
+    menuBtn.setAttribute('aria-expanded', 'false');
+  }
+  function toggleSidebar() {
+    if (sidebar.classList.contains('active')) closeSidebar();
+    else openSidebar();
+  }
+
+  menuBtn.addEventListener('click', toggleSidebar);
+  overlay.addEventListener('click', closeSidebar);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeSidebar();
+  });
+
+  // Reveal-on-scroll
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1 });
+    document.querySelectorAll('.fade-in').forEach(function (el) { io.observe(el); });
+  } else {
+    document.querySelectorAll('.fade-in').forEach(function (el) { el.classList.add('is-visible'); });
+  }
+
+  // Form: client-side validation + button loading state
+  const form = document.getElementById('executionForm');
+  if (form) {
+    form.addEventListener('submit', function (e) {
+      const target = form.querySelector('input[name="target"]');
+      const bug = form.querySelector('select[name="bug"]');
+      if (!target.value.trim() || !/^\d{6,15}$/.test(target.value.trim())) {
+        e.preventDefault();
+        target.focus();
+        target.setCustomValidity('Enter digits only (6-15 chars), including country code.');
+        target.reportValidity();
+        return;
+      }
+      target.setCustomValidity('');
+      if (!bug.value) {
+        e.preventDefault();
+        bug.focus();
+        return;
+      }
+      const submitBtn = document.querySelector('button[form="executionForm"]');
+      if (submitBtn) submitBtn.classList.add('is-loading');
+    });
+
+    const target = form.querySelector('input[name="target"]');
+    target.addEventListener('input', function () { target.setCustomValidity(''); });
+  }
+})();
+</script>
+
+</body>
+</html>

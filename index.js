@@ -141,695 +141,160 @@ bot.catch((err, ctx) => {
 
 
 
+// ===== Template helpers =====
+const escapeHtml = (str) =>
+  String(str == null ? "" : str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+
+const renderTemplate = (templatePath, replacements = {}) => {
+  let html = fs.readFileSync(templatePath, "utf8");
+  for (const [key, value] of Object.entries(replacements)) {
+    const re = new RegExp("\\{\\{" + key + "\\}\\}", "g");
+    html = html.replace(re, value == null ? "" : String(value));
+  }
+  return html;
+};
+
+const formatExpired = (expired) =>
+  expired
+    ? new Date(expired).toLocaleString("id-ID", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+        timeZone: "Asia/Jakarta",
+      }) + " WIB"
+    : "-";
+
 // ===== Home Page =====
 const homePage = (userInfo = {}, message = "") => {
   const { username, expired, role } = userInfo;
-  const formattedTime = expired
-    ? new Date(expired).toLocaleString("id-ID", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false,
-        timeZone: "Asia/Jakarta",
-      }) + " WIB"
-    : "-";
+  const formattedTime = formatExpired(expired);
+  const messageHtml = message
+    ? `<div class="message">${escapeHtml(message)}</div>`
+    : "";
 
-  return `
-<!DOCTYPE html>
-<html lang="id">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HASCLAW Dashboard</title>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
-
-<style>
-:root{
-  --bg-gradient: linear-gradient(180deg,#0b0f14,#0e1320);
-  --glass: rgba(255,255,255,.04);
-  --border: rgba(255,255,255,.08);
-  --text-main: #e5e7eb;
-  --text-muted: #9ca3af;
-  --accent: #7dd3fc;
-  --accent-soft: rgba(125,211,252,.18);
-  --shadow-soft: 0 10px 40px rgba(0,0,0,.45);
-  --shadow-card: 0 4px 16px rgba(0,0,0,.35);
-}
-
-*{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',sans-serif;}
-
-body{
-  min-height:100vh;
-  background: var(--bg-gradient);
-  color: var(--text-main);
-  line-height:1.5;
-}
-
-/* ===== TOPBAR BRAND ===== */
-.topbar{
-  height:68px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  position:sticky;
-  top:0;
-  background:rgba(11,15,20,.75);
-  backdrop-filter:blur(18px);
-  border-bottom:1px solid var(--border);
-  z-index:10;
-}
-
-/* BRAND TEXT */
-.brand-text{
-  font-family:'Space Grotesk',sans-serif;
-  font-size:26px;
-  font-weight:800;
-  letter-spacing:1.4px;
-
-  /* bikin teks keliatan premium */
-  color:var(--text-main);
-
-  /* glow halus */
-  text-shadow:
-    0 0 8px rgba(125,211,252,.35),
-    0 0 18px rgba(167,139,250,.25);
-}
-
-.brand-text::first-letter{
-  color:transparent;
-  background:linear-gradient(
-    135deg,
-    #7dd3fc,
-    #a78bfa
-  );
-  background-clip:text;
-  -webkit-background-clip:text;
-
-  /* glow khusus ikon */
-  text-shadow:
-    0 0 10px rgba(125,211,252,.6),
-    0 0 24px rgba(167,139,250,.4);
-}
-
-/* SIDEBAR */
-.menu-btn{
-  position:fixed;
-  top:18px;
-  left:18px;
-  font-size:22px;
-  cursor:pointer;
-  color:var(--accent);
-  z-index:11;
-}
-
-.side-menu{
-  position:fixed;
-  top:0;
-  left:-260px;
-  width:240px;
-  height:100%;
-  background:rgba(11,15,20,.85);
-  backdrop-filter:blur(16px);
-  border-right:1px solid var(--border);
-  padding:24px;
-  transition:.3s;
-  z-index:10;
-  display:flex;
-  flex-direction:column;
-  justify-content:space-between;
-}
-.side-menu.active{left:0}
-
-.side-title{
-  font-weight:700;
-  letter-spacing:.5px;
-  color:var(--accent);
-  text-align:center;
-  margin-bottom:24px;
-}
-
-.menu a{
-  display:block;
-  padding:12px 14px;
-  margin-bottom:8px;
-  border-radius:10px;
-  text-decoration:none;
-  color:var(--text-main);
-  font-size:14px;
-  background:transparent;
-  transition:.25s;
-}
-.menu a:hover{
-  background:var(--accent-soft);
-}
-
-.sidebar-footer{
-  font-size:11px;
-  color:var(--text-muted);
-  text-align:center;
-  border-top:1px solid var(--border);
-  padding-top:12px;
-}
-
-/* CONTAINER */
-.container{
-  max-width:440px;
-  margin:48px auto 64px auto;
-  padding:0 16px;
-  display:flex;
-  flex-direction:column;
-  gap:20px;
-}
-
-/* CARD */
-.card{
-  background:var(--glass);
-  backdrop-filter:blur(16px);
-  border:1px solid var(--border);
-  border-radius:18px;
-  padding:24px;
-  box-shadow:var(--shadow-card);
-}
-
-.card-title{
-  font-size:18px;
-  font-weight:700;
-  margin-bottom:16px;
-}
-
-/* INFO GRID */
-.info{
-  display:grid;
-  grid-template-columns:1fr 1.3fr;
-  row-gap:10px;
-  font-size:14px;
-}
-.info span{
-  color:var(--text-muted);
-}
-.role{
-  display:inline-block;
-  padding:4px 10px;
-  border-radius:999px;
-  background:var(--accent-soft);
-  color:var(--accent);
-  font-size:12px;
-  font-weight:600;
-}
-
-/* BRAND MESSAGE */
-.brand-message{
-  background:var(--glass);
-  border:1px solid var(--border);
-  border-radius:14px;
-  padding:16px;
-  box-shadow:var(--shadow-card);
-  font-size:14px;
-  color:var(--text-muted);
-  text-align:center;
-}
-
-/* WORKFLOW STEPS */
-.workflow{
-  display:flex;
-  overflow-x:auto;
-  gap:12px;
-  margin-bottom:0;
-}
-.workflow-step{
-  flex:0 0 120px;
-  text-align:center;
-  background:var(--glass);
-  padding:12px 8px;
-  border-radius:14px;
-  border:1px solid var(--border);
-  box-shadow:var(--shadow-card);
-  font-size:13px;
-  font-weight:600;
-  color:var(--text-main);
-}
-
-/* MODULE LIST */
-.module-list{
-  display:flex;
-  flex-direction:column;
-  gap:10px;
-}
-.module{
-  padding:12px 14px;
-  background:var(--glass);
-  border:1px solid var(--border);
-  border-radius:14px;
-  box-shadow:var(--shadow-card);
-  font-size:14px;
-  font-weight:600;
-  color:var(--text-main);
-}
-
-/* BUTTON */
-.btn{
-  margin-top:16px;
-  width:100%;
-  padding:14px;
-  border-radius:12px;
-  border:none;
-  font-weight:600;
-  cursor:pointer;
-  background:linear-gradient(135deg,#7dd3fc,#a78bfa);
-  color:#020617;
-  transition:.25s;
-}
-.btn:hover{opacity:.9}
-
-.message{
-  margin-top:16px;
-  text-align:center;
-  color:var(--accent);
-  font-size:14px;
-}
-
-.footer{
-  margin-top:28px;
-  text-align:center;
-  font-size:11px;
-  color:var(--text-muted);
-}
-
-/* RESPONSIVE */
-@media(max-width:440px){
-  .workflow-step{flex:0 0 100px;}
-  .container{margin:32px auto 64px auto;}
-}
-</style>
-</head>
-
-<body>
-
-<div class="menu-btn" id="menuBtn">☰</div>
-
-<div class="side-menu" id="menu">
-  <div>
-    <div class="side-title">HASCLAW</div>
-    <div class="menu">
-      <a href="/">Dashboard</a>
-      <a href="/execution">Execution</a>
-      <a href="https://t.me/sigmamdx" target="_blank">Channel</a>
-      <a href="https://t.me/+wkI_cW3OtHc5NTU0" target="_blank">Support</a>
-      <a href="/logout">Logout</a>
-    </div>
-  </div>
-  <div class="sidebar-footer">© 2025 HASCLAW API</div>
-</div>
-
-<div class="topbar">
-  <div class="brand-text"><span class="logo">⚡</span> HASCLAW</div>
-</div>
-
-<div class="container">
-
-  <!-- Video Player -->
-  <div style="width:100%;max-width:360px;margin:0 auto 24px auto;">
-    <video autoplay muted loop playsinline style="width:100%;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.45);">
-      <source src="https://files.catbox.moe/s9dv8q.mp4" type="video/mp4">
-    </video>
-  </div>
-
-  <div class="brand-message">
-    <strong>HASCLAW</strong> is a private execution interface built for stable deployment and controlled system operations.
-  </div>
-
-  <div class="workflow">
-    <div class="workflow-step">Authenticate User</div>
-    <div class="workflow-step">Select Module</div>
-    <div class="workflow-step">Validate Target</div>
-    <div class="workflow-step">Execute Target</div>
-    <div class="workflow-step">Monitor Session</div>
-  </div>
-
-  <div class="card">
-    <div class="card-title">Account Overview</div>
-    <div class="info">
-      <span>Username</span><div>${username || "-"}</div>
-      <span>Expired</span><div>${formattedTime}</div>
-      <span>Role</span><div><span class="role">${role || "Member"}</span></div>
-    </div>
-    <button class="btn" onclick="location.href='/execution'">Go to Execution</button>
-  </div>
-
-  <div class="module-list">
-    <div class="module">Android Travas</div>
-    <div class="module">Android Delay</div>
-    <div class="module">iOS Travas</div>
-  </div>
-
-  ${message ? `<div class="message">${message}</div>` : ""}
-
-  <div class="footer">© ${new Date().getFullYear()} HASCLAW API</div>
-</div>
-
-<script>
-document.getElementById('menuBtn').onclick=()=>{
-  document.getElementById('menu').classList.toggle('active');
-};
-</script>
-
-</body>
-</html>
-`;
+  return renderTemplate(path.join(__dirname, "view", "Dashboard.html"), {
+    username: escapeHtml(username || "-"),
+    formattedTime: escapeHtml(formattedTime),
+    role: escapeHtml(role || "Member"),
+    message: messageHtml,
+    year: new Date().getFullYear(),
+  });
 };
 
-const executionPage = (userInfo = {}, selectedBug = "", successTarget = "", message = "") => {
+// ===== Execution Page =====
+const executionPage = (
+  userInfo = {},
+  selectedBug = "",
+  successTarget = "",
+  message = ""
+) => {
   const { username, expired, role } = userInfo;
-  const formattedTime = expired
-    ? new Date(expired).toLocaleString("id-ID", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false,
-        timeZone: "Asia/Jakarta",
-      }) + " WIB"
-    : "-";
+  const formattedTime = formatExpired(expired);
 
-  return `
-<!DOCTYPE html>
-<html lang="id">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HASCLAW Execution</title>
+  const safeBug = escapeHtml(selectedBug || "");
+  const safeTarget = escapeHtml(successTarget || "");
 
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700;800&display=swap" rel="stylesheet">
+  // Result view (after a successful execution) vs the empty form
+  const formContent = successTarget
+    ? `
+      <h2 class="card-title">Execution Result</h2>
+      <div class="message success">Execution completed successfully.</div>
+      <div class="info-grid" style="margin-top:14px">
+        <span>Bug</span><div>${safeBug}</div>
+        <span>Target</span><div>${safeTarget}</div>
+      </div>
+    `
+    : `
+      <h2 class="card-title">New Execution</h2>
+      <p class="card-subtitle">Enter the target number with country code (digits only).</p>
+      <form id="executionForm" method="GET" action="/execution" novalidate>
+        <div class="field">
+          <label for="target">Target number</label>
+          <input
+            id="target"
+            name="target"
+            type="tel"
+            inputmode="numeric"
+            pattern="\\d{6,15}"
+            placeholder="e.g. 6281234567890"
+            autocomplete="off"
+            required>
+        </div>
+        <div class="field">
+          <label for="bug">Module</label>
+          <select id="bug" name="bug" required>
+            <option value="">Select module</option>
+            <option value="Android Travas"${
+              selectedBug === "Android Travas" ? " selected" : ""
+            }>Android Travas</option>
+            <option value="Android Delay"${
+              selectedBug === "Android Delay" ? " selected" : ""
+            }>Android Delay</option>
+            <option value="IOS Travas"${
+              selectedBug === "IOS Travas" ? " selected" : ""
+            }>iOS Travas</option>
+          </select>
+        </div>
+      </form>
+    `;
 
-<style>
-:root{
-  --bg-main:#0b0f14;
-  --bg-gradient:linear-gradient(180deg,#0b0f14,#0e1320);
-  --glass:rgba(255,255,255,.04);
-  --border:rgba(255,255,255,.08);
-  --text-main:#e5e7eb;
-  --text-muted:#9ca3af;
-  --accent:#7dd3fc;
-  --accent-soft:rgba(125,211,252,.18);
-  --shadow-soft:0 10px 40px rgba(0,0,0,.45);
-}
+  const executeButton = successTarget
+    ? ""
+    : `<button form="executionForm" class="btn btn-primary btn-block" id="executeBtn"><span class="spinner" aria-hidden="true"></span><span class="btn-label">Execute</span></button>`;
 
-*{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',sans-serif}
-
-body{
-  min-height:100vh;
-  background:var(--bg-gradient);
-  color:var(--text-main);
-}
-
-/* ===== TOPBAR BRAND ===== */
-.topbar{
-  height:68px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  position:sticky;
-  top:0;
-  background:rgba(11,15,20,.75);
-  backdrop-filter:blur(18px);
-  border-bottom:1px solid var(--border);
-  z-index:10;
-}
-
-/* BRAND TEXT */
-.brand-text{
-  font-family:'Space Grotesk',sans-serif;
-  font-size:26px;
-  font-weight:800;
-  letter-spacing:1.4px;
-
-  /* bikin teks keliatan premium */
-  color:var(--text-main);
-
-  /* glow halus */
-  text-shadow:
-    0 0 8px rgba(125,211,252,.35),
-    0 0 18px rgba(167,139,250,.25);
-}
-
-.brand-text::first-letter{
-  color:transparent;
-  background:linear-gradient(
-    135deg,
-    #7dd3fc,
-    #a78bfa
-  );
-  background-clip:text;
-  -webkit-background-clip:text;
-
-  /* glow khusus ikon */
-  text-shadow:
-    0 0 10px rgba(125,211,252,.6),
-    0 0 24px rgba(167,139,250,.4);
-}
-/* ===== SIDEBAR ===== */
-.menu-btn{
-  position:fixed;
-  top:18px;
-  left:18px;
-  font-size:22px;
-  cursor:pointer;
-  color:var(--accent);
-  z-index:11;
-}
-
-.side-menu{
-  position:fixed;
-  top:0;
-  left:-260px;
-  width:240px;
-  height:100%;
-  background:rgba(11,15,20,.8);
-  backdrop-filter:blur(18px);
-  border-right:1px solid var(--border);
-  padding:22px;
-  transition:.3s;
-  z-index:10;
-  display:flex;
-  flex-direction:column;
-  justify-content:space-between;
-}
-.side-menu.active{left:0}
-
-.side-title{
-  font-weight:700;
-  letter-spacing:.5px;
-  color:var(--accent);
-  text-align:center;
-  margin-bottom:24px;
-}
-
-.menu a{
-  display:block;
-  padding:12px 14px;
-  margin-bottom:8px;
-  border-radius:10px;
-  text-decoration:none;
-  color:var(--text-main);
-  font-size:14px;
-  transition:.25s;
-}
-.menu a:hover{
-  background:var(--accent-soft);
-}
-
-.sidebar-footer{
-  font-size:11px;
-  color:var(--text-muted);
-  text-align:center;
-  border-top:1px solid var(--border);
-  padding-top:12px;
-}
-
-/* ===== MAIN ===== */
-.container{
-  max-width:460px;
-  margin:48px auto;
-  padding:0 16px;
-}
-
-.page-title{
-  font-size:22px;
-  font-weight:800;
-  margin-bottom:6px;
-}
-.page-desc{
-  font-size:14px;
-  color:var(--text-muted);
-  margin-bottom:24px;
-}
-
-.card{
-  background:var(--glass);
-  backdrop-filter:blur(18px);
-  border:1px solid var(--border);
-  border-radius:18px;
-  padding:22px;
-  box-shadow:var(--shadow-soft);
-  margin-bottom:20px;
-}
-
-.info{
-  display:grid;
-  grid-template-columns:1fr 1.3fr;
-  gap:12px;
-  font-size:14px;
-}
-.info span{color:var(--text-muted);}
-
-/* ===== FORM ===== */
-input, select{
-  width:100%;
-  padding:14px 16px;
-  border-radius:12px;
-  border:1px solid var(--border);
-  background:rgba(11,15,20,.6);
-  color:var(--text-main);
-  font-size:14px;
-  margin-bottom:14px;
-}
-input:focus, select:focus{
-  outline:none;
-  border-color:var(--accent);
-}
-
-/* ===== BUTTON ===== */
-.btn{
-  width:100%;
-  padding:14px;
-  border-radius:12px;
-  border:none;
-  font-weight:600;
-  cursor:pointer;
-  transition:.25s;
-}
-
-.btn-primary{
-  background:linear-gradient(135deg,#7dd3fc,#a78bfa);
-  color:#020617;
-}
-.btn-primary:hover{opacity:.9}
-
-.btn-secondary{
-  margin-top:10px;
-  background:rgba(255,255,255,.05);
-  color:var(--text-main);
-}
-.btn-secondary:hover{
-  background:rgba(255,255,255,.08);
-}
-
-.message{
-  margin-top:16px;
-  text-align:center;
-  color:var(--accent);
-  font-size:14px;
-}
-
-.footer{
-  margin-top:28px;
-  text-align:center;
-  font-size:11px;
-  color:var(--text-muted);
-}
-</style>
-</head>
-
-<body>
-
-<div class="menu-btn" id="menuBtn">☰</div>
-
-<div class="side-menu" id="menu">
-  <div>
-    <div class="side-title">HASCLAW</div>
-    <div class="menu">
-      <a href="/">Dashboard</a>
-      <a href="/execution">Execution</a>
-      <a href="https://t.me/sigmamdx" target="_blank">Channel</a>
-      <a href="https://t.me/+wkI_cW3OtHc5NTU0" target="_blank">Support</a>
-      <a href="/logout">Logout</a>
-    </div>
-  </div>
-  <div class="sidebar-footer">© 2025 HASCLAW API</div>
-</div>
-
-<div class="topbar">
-  <div class="brand-text">⚡ HASCLAW</div>
-</div>
-
-<div class="container">
-
-  <!-- Background Image -->
-  <img src="https://files.catbox.moe/ai9rgp.jpg" alt="HASCLAW" style="width:100%;max-width:400px;border-radius:16px;margin:0 auto 24px auto;display:block;box-shadow:0 8px 32px rgba(0,0,0,.5);">
-
-  <div class="page-title">Execution Panel</div>
-  <div class="page-desc">
-    Submit execution request using HASCLAW internal system.
-  </div>
-
-  <div class="card">
-    <div class="info">
-      <span>Username</span><div>${username || "-"}</div>
-      <span>Expired</span><div>${formattedTime}</div>
-      <span>Role</span><div>${role || "-"}</div>
-    </div>
-  </div>
-
-  <div class="card">
-    ${
-      successTarget
-        ? `
-          <div class="info">
-            <span>Bug</span><div>${selectedBug}</div>
-            <span>Target</span><div>${successTarget}</div>
-          </div>
-        `
-        : `
-          <form id="executionForm" method="GET" action="/execution">
-            <input type="text" name="target" placeholder="Target number with country code" required>
-            <select name="bug" required>
-              <option value="">Select Bug</option>
-              <option value="Android Travas" ${selectedBug==="Android Travas"?"selected":""}>Android Travas</option>
-              <option value="Android Delay" ${selectedBug==="Android Delay"?"selected":""}>Android Delay</option>
-              <option value="IOS Travas" ${selectedBug==="IOS Travas"?"selected":""}>IOS Travas</option>
-            </select>
-          </form>
-        `
+  // Pick a visual style for the message banner
+  let messageHtml = "";
+  if (message) {
+    let cls = "";
+    const lower = message.toLowerCase();
+    if (
+      lower.includes("success") ||
+      lower.includes("online") ||
+      lower.includes("completed")
+    ) {
+      cls = " success";
+    } else if (
+      lower.includes("error") ||
+      lower.includes("invalid") ||
+      lower.includes("expired") ||
+      lower.includes("offline") ||
+      lower.includes("unknown")
+    ) {
+      cls = " error";
     }
-  </div>
+    messageHtml = `<div class="message${cls}">${escapeHtml(message)}</div>`;
+  }
 
-  ${!successTarget ? `<button form="executionForm" class="btn btn-primary">Execute</button>` : ""}
-
-  <button onclick="location.href='/'" class="btn btn-secondary">Back to Dashboard</button>
-
-  ${message ? `<div class="message">${message}</div>` : ""}
-
-  <div class="footer">© ${new Date().getFullYear()} HASCLAW API</div>
-</div>
-
-<script>
-document.getElementById('menuBtn').onclick=()=>{
-  document.getElementById('menu').classList.toggle('active');
-};
-</script>
-
-</body>
-</html>
-`;
+  return renderTemplate(path.join(__dirname, "view", "Execution.html"), {
+    username: escapeHtml(username || "-"),
+    formattedTime: escapeHtml(formattedTime),
+    role: escapeHtml(role || "Member"),
+    selectedBug: safeBug,
+    successTarget: safeTarget,
+    formContent,
+    executeButton,
+    message: messageHtml,
+    year: new Date().getFullYear(),
+  });
 };
 
 
 // ================================
 // ROUTES
 // ================================
+
+// Shared stylesheet
+app.get("/style.css", (req, res) => {
+  res.sendFile(path.join(__dirname, "view", "style.css"));
+});
 
 // GET / → PUBLIC LANDING PAGE
 app.get("/", (req, res) => {
