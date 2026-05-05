@@ -192,6 +192,10 @@ async function handleUserMessage(ctx) {
       }
     });
   }
+
+  if (state.step === 3) {
+    return ctx.reply("👆 Please click the Reseller or Member button above to select the role.");
+  }
 }
 
 // === Handler Role Callback ===
@@ -202,45 +206,52 @@ async function handleRoleCallback(ctx) {
   const role = ctx.callbackQuery.data.replace("role_", "");
   state.role = role;
 
-  const key = generateKey(4);
-  const expired = Date.now() + state.duration;
-  const users = await getUsers();
+  try {
+    const key = generateKey(4);
+    const expired = Date.now() + state.duration;
+    const users = await getUsers();
 
-  const userIndex = users.findIndex(u => u.username === state.username);
-  if (userIndex !== -1) {
-    users[userIndex].key = key;
-    users[userIndex].expired = expired;
-    users[userIndex].role = state.role;
-  } else {
-    users.push({
-      username: state.username,
-      key,
-      expired,
-      role: state.role,
+    const userIndex = users.findIndex(u => u.username === state.username);
+    if (userIndex !== -1) {
+      users[userIndex].key = key;
+      users[userIndex].expired = expired;
+      users[userIndex].role = state.role;
+    } else {
+      users.push({
+        username: state.username,
+        key,
+        expired,
+        role: state.role,
+      });
+    }
+    await saveUsers(users);
+
+    const expiredStr = new Date(expired).toLocaleString("id-ID", {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "Asia/Jakarta"
     });
+
+    await ctx.editMessageText(
+      `✅ *Key successfully created:*\n\n` +
+      `*Username:* \`${state.username}\`\n` +
+      `*Key:* \`${key}\`\n` +
+      `*Expired:* _${expiredStr}_ WIB\n` +
+      `*Role:* ${state.role}`,
+      { parse_mode: "Markdown" }
+    );
+
+    delete buatKeyState[ctx.from.id];
+    await ctx.answerCbQuery();
+  } catch (err) {
+    console.error("❌ Error creating key:", err);
+    delete buatKeyState[ctx.from.id];
+    await ctx.answerCbQuery("❌ Error creating key!");
+    await ctx.reply(`❌ Failed to create key: ${err.message}`);
   }
-  await saveUsers(users);
-
-  const expiredStr = new Date(expired).toLocaleString("id-ID", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Asia/Jakarta"
-  });
-
-  await ctx.editMessageText(
-    `✅ *Key successfully created:*\n\n` +
-    `*Username:* \`${state.username}\`\n` +
-    `*Key:* \`${key}\`\n` +
-    `*Expired:* _${expiredStr}_ WIB\n` +
-    `*Role:* ${state.role}`,
-    { parse_mode: "Markdown" }
-  );
-
-  delete buatKeyState[ctx.from.id];
-  await ctx.answerCbQuery();
 }
 
 // === Handler List Key ===
@@ -360,7 +371,7 @@ async function handleStart(ctx) {
       ],
       [Markup.button.callback("wᴀ ᴍᴇɴᴜ", "menu_user")]
     ];
-  } else if (isReseller(userId)) {
+  } else if (await isReseller(userId)) {
     keyboard = [
       [
         Markup.button.callback("Reseller Menu", "menu_reseller"),
