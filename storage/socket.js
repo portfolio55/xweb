@@ -459,7 +459,7 @@ const makePairingCode = (number, code) => ({
 // ======= HANDLER REQPAIR =======
 async function handelreqpair(ctx) {
   const chatId = ctx.chat.id;
-  if (!(isOwner(ctx.from.id) || isReseller(ctx.from.id)))
+  if (!(isOwner(ctx.from.id) || await isReseller(ctx.from.id)))
     return ctx.reply("❌ Only owner or reseller can access!");
   waitingForNumber.set(chatId, true);
 
@@ -578,7 +578,7 @@ async function handleTakeSender(ctx) {
 async function processTakeSenderMessage(ctx) {
   const chatId = ctx.chat.id;
 
-  if (!(isOwner(ctx.from.id) || isReseller(ctx.from.id)))
+  if (!(isOwner(ctx.from.id) || await isReseller(ctx.from.id)))
     return ctx.reply("❌ Only owner or reseller can access!");
 
   if (!ctx.message.document) return;
