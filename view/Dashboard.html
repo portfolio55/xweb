@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HASCLAW — Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<div class="sidebar-overlay" id="overlay"></div>
+
+<aside class="sidebar" id="sidebar" aria-label="Main navigation">
+  <div>
+    <div class="sidebar-header">⚡ HASCLAW</div>
+    <nav class="sidebar-nav">
+      <a href="/dashboard" class="active">Dashboard</a>
+      <a href="/execution">Execution</a>
+      <a href="https://t.me/sigmamdx" target="_blank" rel="noopener">Channel</a>
+      <a href="https://t.me/+wkI_cW3OtHc5NTU0" target="_blank" rel="noopener">Support</a>
+      <a href="/logout">Logout</a>
+    </nav>
+  </div>
+  <div class="sidebar-footer">© {{year}} HASCLAW API</div>
+</aside>
+
+<header class="topbar">
+  <div class="topbar-left">
+    <button class="menu-btn" id="menuBtn" aria-label="Open navigation menu" aria-controls="sidebar" aria-expanded="false">☰</button>
+    <span class="brand-text">HASCLAW</span>
+  </div>
+  <div class="topbar-right">
+    <span class="status-pill online">Online</span>
+  </div>
+</header>
+
+<main class="container container-mid">
+
+  <section class="page-header fade-in">
+    <h1 class="page-title">Welcome back, {{username}}</h1>
+    <p class="page-desc">A private execution interface built for stable deployment and controlled system operations.</p>
+  </section>
+
+  <section class="stats-grid fade-in">
+    <div class="card stat-card">
+      <span class="stat-label">👤 Username</span>
+      <span class="stat-value">{{username}}</span>
+    </div>
+    <div class="card stat-card">
+      <span class="stat-label">🛡️ Role</span>
+      <span class="stat-value"><span class="role-badge">{{role}}</span></span>
+    </div>
+    <div class="card stat-card">
+      <span class="stat-label">⏰ Expires</span>
+      <span class="stat-value">{{formattedTime}}</span>
+    </div>
+  </section>
+
+  <section class="card fade-in">
+    <h2 class="card-title">Workflow</h2>
+    <p class="card-subtitle">The HASCLAW execution lifecycle — from authentication to monitoring.</p>
+    <div class="workflow">
+      <div class="workflow-step">1. Authenticate</div>
+      <div class="workflow-step">2. Select Module</div>
+      <div class="workflow-step">3. Validate Target</div>
+      <div class="workflow-step">4. Execute</div>
+      <div class="workflow-step">5. Monitor</div>
+    </div>
+  </section>
+
+  <section class="card fade-in">
+    <h2 class="card-title">Available Modules</h2>
+    <p class="card-subtitle">Specialized payloads for stability testing.</p>
+    <div class="module-list">
+      <div class="module"><span class="module-dot"></span>Android Travas</div>
+      <div class="module"><span class="module-dot"></span>Android Delay</div>
+      <div class="module"><span class="module-dot"></span>iOS Travas</div>
+    </div>
+    <a href="/execution" class="btn btn-primary btn-block">Go to Execution →</a>
+  </section>
+
+  {{message}}
+
+  <footer class="footer">© {{year}} HASCLAW API — All rights reserved</footer>
+</main>
+
+<script>
+(function () {
+  const menuBtn = document.getElementById('menuBtn');
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('overlay');
+
+  function openSidebar() {
+    sidebar.classList.add('active');
+    overlay.classList.add('active');
+    menuBtn.setAttribute('aria-expanded', 'true');
+  }
+  function closeSidebar() {
+    sidebar.classList.remove('active');
+    overlay.classList.remove('active');
+    menuBtn.setAttribute('aria-expanded', 'false');
+  }
+  function toggleSidebar() {
+    if (sidebar.classList.contains('active')) closeSidebar();
+    else openSidebar();
+  }
+
+  menuBtn.addEventListener('click', toggleSidebar);
+  overlay.addEventListener('click', closeSidebar);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeSidebar();
+  });
+
+  // Reveal-on-scroll
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1 });
+    document.querySelectorAll('.fade-in').forEach(function (el) { io.observe(el); });
+  } else {
+    document.querySelectorAll('.fade-in').forEach(function (el) { el.classList.add('is-visible'); });
+  }
+})();
+</script>
+
+</body>
+</html>
